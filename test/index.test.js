@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { auditRefundPolicyDocs, formatReport, parseArgs } from '../src/index.js';
+const good=readFileSync(new URL('../examples/good.md',import.meta.url),'utf8');
+const bad=readFileSync(new URL('../examples/bad.md',import.meta.url),'utf8');
+test('good refund policy docs score highly',()=>{const r=auditRefundPolicyDocs(good,{minScore:90});assert.equal(r.passed,true);assert.ok(r.score>=95)});
+test('bad docs fail with recommendations',()=>{const r=auditRefundPolicyDocs(bad,{minScore:80});assert.equal(r.passed,false);assert.ok(r.score<30);assert.ok(r.recommendations.some(x=>x.includes('eligibility')))});
+test('warnings catch risky refund docs',()=>{const r=auditRefundPolicyDocs('refund credit subscription partial prorated tax VAT GST currency',{minScore:1});assert.ok(r.warnings.length>=3)});
+test('formats readable report',()=>{assert.match(formatReport(auditRefundPolicyDocs(bad)),/api-refund-policy-doctor score/)});
+test('parses args',()=>{assert.deepEqual(parseArgs(['docs.md','--min-score','90','--json']),{file:'docs.md',minScore:90,json:true,help:false,expectFail:false})});
